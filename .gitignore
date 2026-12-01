@@ -1,0 +1,13 @@
+# Segredos
+.env
+known_hosts
+
+# Dados gerados
+backups/
+logs/
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc

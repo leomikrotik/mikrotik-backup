@@ -1,0 +1,87 @@
+# =====================================================================
+# Inventário de roteadores - backup_mikrotik.py
+# Autor: Leonardo Vieira - SIXCORE - https://sixcore.com.br
+#
+# Senhas NUNCA ficam aqui: informe apenas o NOME da variável de ambiente
+# (password_env) e defina o valor no arquivo .env.
+# =====================================================================
+
+# Configurações globais (todas opcionais; valores abaixo são os padrões)
+settings:
+  backup_dir: backups            # pasta local (vira repositório Git)
+  log_file: logs/backup.log
+  max_workers: 5                 # roteadores processados em paralelo
+  ssh_timeout: 20                # segundos para conectar/autenticar
+  command_timeout: 180           # segundos por comando RouterOS
+  file_wait_timeout: 90          # segundos aguardando o arquivo na flash
+  remote_backup_name: auto_backup
+  remote_export_name: auto_export
+  export_show_sensitive: false   # true = inclui senhas/segredos no .rsc
+  export_extra_args: ""          # ex.: "terse"
+  backup_dont_encrypt: true      # use false para RouterOS < 6.43
+  keep_binary_backups: 7         # .backup mantidos por roteador (0 = todos)
+  host_key_policy: auto-add      # auto-add | reject | warning
+  known_hosts_file: known_hosts
+  diff_max_lines: 40             # linhas de diff por roteador no Telegram
+  critical_sections:             # seções destacadas com ⚠️ no alerta
+    - /ip firewall
+    - /ipv6 firewall
+    - /ip route
+    - /ipv6 route
+    - /routing
+    - /ip ipsec
+    - /interface wireguard
+    - /user
+    - /ip service
+    - /ppp secret
+  git:
+    enabled: true
+    author_name: MikroTik Backup Bot
+    author_email: mikrotik-backup@localhost
+    push: false                  # true = git push após cada commit
+    remote: origin
+    branch: ""                   # vazio = branch atual
+  telegram:
+    enabled: true
+    notify_on_success: false     # avisa mesmo quando nada mudou
+    send_full_diff_file: true    # anexa o diff completo (.diff)
+    mask_secrets: true           # mascara password=/secret= no alerta
+
+# Valores herdados por todos os roteadores (podem ser sobrescritos)
+defaults:
+  port: 22
+  username: backup
+  ros_version: v7
+
+routers:
+  # Autenticação por chave SSH (recomendado)
+  - name: core-01
+    host: 192.168.88.1
+    key_file: ~/.ssh/mikrotik_backup
+    ros_version: v7
+
+  # Autenticação por senha (lida da variável MK_PASS_BORDA01 no .env)
+  - name: borda-01
+    host: 10.0.0.1
+    port: 2222
+    username: backup
+    password_env: MK_PASS_BORDA01
+    ros_version: v7
+    export_show_sensitive: true  # sobrescreve o padrão só para este
+
+  # RouterOS v6
+  - name: pppoe-01
+    host: concentrador.exemplo.net
+    password_env: MK_PASS_PPPOE01
+    ros_version: v6
+
+  # Exemplo desabilitado (ignorado na execução)
+  - name: lab-01
+    host: 192.168.100.1
+    password_env: MK_PASS_LAB01
+    enabled: false
+
+# Campos aceitos por roteador:
+#   name, host, port, username, password_env, key_file, key_passphrase_env,
+#   backup_password_env, ros_version (v6|v7), export_show_sensitive,
+#   export_extra_args, backup_dont_encrypt, ssh_legacy_rsa, enabled
